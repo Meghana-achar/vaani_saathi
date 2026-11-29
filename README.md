@@ -1,2 +1,250 @@
 # vaani_saathi
 Voice-first app that reads OTPs aloud in Indian languages, so elderly and low-literacy users never have to hand their phone to a stranger. Prototype.
+
+People who cannot read English or small text hand their phone to a shopkeeper, neighbour or
+cyber-café operator to read out an OTP. That gives a stranger a one-time credential for bank
+transfers, UPI mandates, Aadhaar updates or a SIM swap.
+
+Vaani Saathi lets the owner hear their OTP on their own phone, in their own language, digit by
+digit, without anyone else touching it — and it refuses to read for a different voice.
+
+## The problem
+
+- OTP SMS messages arrive in English, in small type, often with a 10-minute validity.
+- Elderly and low-literacy users cannot read them, so they hand over the phone.
+- The helper can read, screenshot, forward or misuse the code — and the owner cannot check.
+- Existing OTP autofill helps people who can read; it does not help people who cannot.
+
+## What it does
+
+| Step | Screen | Behaviour |
+|---|---|---|
+| 1 | Language | Six large, flag-free script tiles. The prompt is spoken in each language. |
+| 2 | Voice enrolment | The owner says a short phrase 3 times. Clips are used for timing only and deleted immediately. Setup is saved once and never asked again. |
+| 3 | Consent | One spoken permission for reading messages, then Android's SMS permission dialog. |
+| 4 | Main | **One 240 px microphone button and nothing else.** |
+| 5 | Conversation | "Nanna OTP odhu" → "ಯಾವ OTP?" → "Aadhaar OTP" → digits one by one → repeat offer → "never share this OTP". |
+| 6 | Voice check | A different speaker gets "Voice not recognized" and no OTP, no hints and no PIN fallback. |
+| 7 | Poor audio | Low confidence → "please repeat, or move to a quieter place" with tries left. After 3 failures → trusted-person PIN. |
+
+### The Kannada example
+
+```text
+User:  Nanna OTP odhu                  (read my OTP)
+App:   ಯಾವ OTP?                         (which OTP?)
+User:  Aadhaar OTP
+App:   ನಿಮ್ಮ ಆಧಾರ್ OTP: ಆರು, ಎಂಟು, ನಾಲ್ಕು, ಎರಡು, ಮೂರು, ಆರು.
+       684236.
+       ಇನ್ನೊಂದು ಸಲ ಕೇಳಬೇಕಾ?              (repeat?)
+       ಈ OTP ಅನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.        (never share this OTP)
+```
+
+Spoken digit words for the same code:
+
+| Language | Speech | `684236` |
+|---|---|---|
+| Kannada | `kn-IN` | ಆರು, ಎಂಟು, ನಾಲ್ಕು, ಎರಡು, ಮೂರು, ಆರು |
+| Hindi | `hi-IN` | छह, आठ, चार, दो, तीन, छह |
+| Tamil | `ta-IN` | ஆறு, எட்டு, நான்கு, இரண்டு, மூன்று, ஆறு |
+| Telugu | `te-IN` | ఆరు, ఎనిమిది, నాలుగు, రెండు, మూడు, ఆరు |
+| Malayalam | `ml-IN` | ആറ്, എട്ട്, നാല്, രണ്ട്, മൂന്ന്, ആറ് |
+| Indian English | `en-IN` | six, eight, four, two, three, six |
+
+## Languages
+
+**Shipped:** Kannada, Hindi, Tamil, Telugu, Malayalam, Indian English.
+
+Each language is one file in `src/i18n/languages/` holding the UI strings, every spoken line and
+the ten digit words. Adding another language (Bengali, Marathi, Gujarati, Urdu, Punjabi, Odia,
+Maithili, Assamese) means copying one file and adding it to the registry — no screen or service
+contains language-specific logic. A language with weak device TTS can set
+`tts: { quality: 'weak', useHindiDigits: true }`; the app then speaks Hindi digits and says so.
+
+<p align="center">
+  <img src="docs/screenshots/10-tamil-otp.png" width="300" alt="Tamil OTP reading" />
+</p>
+
+## Bank OTPs
+
+Bank OTPs work for **all banks**, not only the demo senders:
+
+- **Sender ids** are recognised (`VM-HDFCBK`, `AD-SBININ`, `AX-ICICIB`, `VK-AXISBK`, `JM-KOTAKB`,
+  `AD-CANBNK`, `AD-UNIONB`, `AD-IDFCFB`, `AD-YESBNK`, `AD-INDUS`, …).
+- **Transaction language** in the body also classifies a message (bank, netbanking, a/c, txn,
+  debit, credit, IMPS, NEFT, RTGS, card).
+- **Any code length from 3 to 10 digits** is read exactly as received. 4, 6 and 8 are typical.
+- Amounts, balances, card-ending digits, years and phone numbers are rejected even when they sit
+  next to the OTP. The common format `OTP for txn of Rs 4000 is 123456` is handled.
+- If several bank OTPs arrived, asking for "bank OTP" reads the **newest** one.
+
+Parsing is covered by 19 bank templates plus a 32-message corpus (HDFC, SBI, ICICI, Axis, Kotak,
+PNB, BoB, Canara, Union, IDFC First, Yes, Federal, IndusInd, RBL, UCO, IOB, Amex).
+
+## Install on Android
+
+A microphone and SMS access require native code, so **Expo Go is not enough**. Build an APK:
+
+```bash
+npm install
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+# android/app/build/outputs/apk/release/app-release.apk
+```
+
+Or with EAS (no Android Studio):
+
+```bash
+npm install -g eas-cli
+eas login
+eas build --platform android --profile preview   # preview profile builds an APK
+```
+
+Install the APK on the phone (allow "install unknown apps"). The prototype is signed with the
+Android debug keystore, which is fine for sideloading but not for Play.
+
+**On first run:** choose a language → speak the enrolment phrase three times → allow SMS.
+The header then shows the version (`v0.5.0`) and the badge shows **PHONE SMS** (or
+**DEMO MESSAGES** if SMS permission is refused). Send yourself an OTP, tap the mic and speak.
+
+For an emulator:
+
+```bash
+adb install -r vaani-saathi-v0.5.0.apk
+adb emu sms send 123456 "OTP for transaction of Rs 4000 is 123456."
+```
+
+> The prebuilt APK used for the demo is not committed. Build it with the commands above, or attach
+> it to a GitHub Release.
+
+## Web preview
+
+```bash
+npm run web          # or: npm run export:web && npx serve dist
+```
+
+The web build has no SMS inbox and, on most desktop browsers, no microphone — a clearly labelled
+**prototype test panel** lets you tap the sentence you would have said. It is for reviewing the
+flow, not for real use.
+
+## Docker
+
+```bash
+docker build -t vaani-saathi .
+docker run --rm -p 8080:8080 vaani-saathi   # http://localhost:8080
+```
+
+The image builds the Expo web export and serves it with nginx on port 8080.
+
+## Project structure
+
+```
+vaani-saathi/
+├── App.tsx                      # setup router: language → enrol → consent → main
+├── app.json                     # Expo config, permissions, permissions text
+├── src/
+│   ├── config/appConfig.ts      # ALL thresholds and tuning in one file
+│   ├── config/theme.ts          # high-contrast colours, 24pt+ type
+│   ├── i18n/                    # one LanguagePack per language + registry
+│   ├── data/mockSmsInbox.ts     # 4 clearly marked demo messages
+│   ├── services/
+│   │   ├── conversationEngine.ts   # pure reducer: dialogue + safety rules
+│   │   ├── intentRecognition.ts    # constrained intents + confidence
+│   │   ├── voiceAuth.ts            # SIMULATED speaker check, one threshold
+│   │   ├── sms/                    # native bridge + OTP parser + mock fallback
+│   │   ├── stt.ts                  # on-device speech recogniser
+│   │   ├── speech.ts               # expo-speech, whole-message utterances
+│   │   ├── recorder.ts             # expo-av enrolment clips, deleted after use
+│   │   └── storage.ts              # AsyncStorage + JSON backup, no OTPs
+│   ├── components/              # BigButton, MicButton, OtpDisplay, PinPad, DemoPanel
+│   ├── screens/                 # Language, Enroll, Consent, Main
+│   └── state/                   # AppContext, useSmsInbox
+├── modules/sms-reader/          # local Expo module (Kotlin) reading the inbox
+├── test/                        # 78 node:test cases, no emulator needed
+├── Dockerfile / nginx.conf
+└── eas.json
+```
+
+## How it works
+
+- **Intents, not free transcription.** Speech recognition is unreliable on cheap phones and with
+  elderly voices, so the app only recognises a small phrase set (read OTP, which OTP, repeat,
+  stop, yes) with a confidence score. Below the threshold it asks again instead of guessing.
+- **One pure conversation reducer.** Voice rejection, retries, PIN fallback and clearing the OTP
+  are unit-tested without a phone.
+- **On-device speech-to-text** via `expo-speech-recognition` (Android `SpeechRecognizer`), so no
+  voice audio leaves the phone and there is no API key or per-minute cost.
+- **Digit-by-digit TTS.** The whole OTP message is spoken as one utterance so a 6- or 8-digit code
+  can never be cut short, with the digits also shown in large boxes.
+- **Setup persists twice.** Language, voice profile and consent are written to AsyncStorage and to
+  a JSON file; enrolment auto-saves at the third sample, so setup is asked once.
+
+## Privacy
+
+- No backend, no analytics, no network call with message or voice data.
+- OTPs live in React state only while being read; stop/reset/mismatch clears them.
+- Message bodies are parsed in memory and dropped; only the digits and a category are kept.
+- Enrolment clips are deleted immediately; the profile is a placeholder, stored on device.
+- A mismatch reveals nothing — not the digits, not the sender, not which OTP.
+
+## Accessibility
+
+- Touch targets ≥ 80 px; the microphone is 240 px.
+- Text never below 24 pt; high-contrast dark theme.
+- Every message is spoken **and** shown; no reading is required during setup.
+- One box per OTP digit on a single row, sized to the screen, so a code can never wrap or clip.
+- Accessible roles/labels on every control; the OTP card is a live region read as one number.
+
+## Testing
+
+```bash
+npm test          # 78 tests
+npm run typecheck
+```
+
+Coverage includes the Kannada/Tamil/Hindi/English end-to-end flows, the mismatch path leaking no
+OTP, 3-strike poor audio → PIN, wrong/correct PIN, SMS parsing (amounts, phones, promos, 4/6/8
+digits), 19 bank templates, language completeness, and the shared voice threshold.
+
+Last verified state: **78/78 tests pass, `tsc --noEmit` clean, release APK builds
+(`versionName 0.5.0`, `versionCode 5`)**. The APK has been built but not yet run on a physical
+phone in this environment.
+
+
+## What is simulated
+
+| Piece | Status |
+|---|---|
+| SMS inbox | **Real on Android** (READ_SMS). Web/Expo Go use four clearly marked demo messages. |
+| Microphone / speech recognition | **Real on an Android build.** Unavailable in Expo Go/web → test panel. |
+| Voice enrolment | Real recording, but the "profile" is a placeholder (no speaker model). |
+| Speaker verification | **Simulated** scores (owner 0.91 / different person 0.28 vs 0.72 threshold). |
+| Trusted-person PIN | Demo PIN `1234` in `appConfig.ts`. |
+| TTS | Real `expo-speech`, if the phone has the language voice installed. |
+
+## Known limitations
+
+- The Android app has not been run on a physical device in this development environment; first
+  device run should verify the recogniser and inbox query.
+- Speaker verification is simulated. A real model needs on-device embeddings and anti-spoofing.
+- `READ_SMS` is fine for a sideloaded prototype but **restricted on Google Play**. For Play, use
+  the **SMS User Consent API** (or SMS Retriever) and keep the same JS interface.
+- Alphanumeric OTPs (letters) are not supported; numeric codes 3–10 digits are.
+- Tamil/Telugu/Malayalam speech needs the corresponding TTS voice installed in Android settings.
+- The Android build is debug-signed, not production-signed.
+- Short intent phrase table, not natural-language understanding.
+
+## Production checklist
+
+- [ ] Replace `READ_SMS` with SMS User Consent API; declare SMS data use in Play Data safety.
+- [ ] Ship a real on-device speaker-embedding model with liveness/anti-spoofing.
+- [ ] Calibrate the threshold on elderly and multilingual voices; publish FAR/FRR.
+- [ ] Bundle or guide installation of Indian TTS voices.
+- [ ] Test on low-end Android 8–13 devices in noisy environments.
+- [ ] Field-test with low-literacy users; audit iconography, pace and repeat behaviour.
+- [ ] Generate a production keystore and signed App Bundle.
+
+## Prototype disclaimer
+
+This is a project prototype, not a product. It is not affiliated with UIDAI, NPCI, any bank or any
+SMS provider. Do not use it with real financial credentials beyond your own testing.
+

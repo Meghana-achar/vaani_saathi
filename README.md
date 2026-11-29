@@ -1,3 +1,11 @@
+<img width="662" height="896" alt="WhatsApp Image 2026-11-29 at 7 37 49 PM" src="https://github.com/user-attachments/assets/d542a772-5e33-40ed-ba6a-7b3d93847346" />
+<img width="720" height="913" alt="WhatsApp Image 2026-11-29 at 7 37 48 PM" src="https://github.com/user-attachments/assets/1bab877f-d66e-48b2-bcdb-b5cd43359e6d" />
+<img width="720" height="867" alt="WhatsApp Image 2026-11-29 at 7 37 48 PM (1)" src="https://github.com/user-attachments/assets/21552354-06d6-4a3c-ad74-e4bb945bb051" />
+<img width="720" height="887" alt="WhatsApp Image 2026-11-29 at 7 37 47 PM" src="https://github.com/user-attachments/assets/04980c90-0224-4028-b26d-13a3ff893892" />
+<img width="720" height="1003" alt="WhatsApp Image 2026-11-29 at 7 37 47 PM (2)" src="https://github.com/user-attachments/assets/9ea3fe1b-fc76-412a-968d-6a9a514e3aca" />
+<img width="720" height="993" alt="WhatsApp Image 2026-11-29 at 7 37 47 PM (1)" src="https://github.com/user-attachments/assets/3810e825-8fbf-4cda-8083-b9892137d535" />
+<img width="720" height="921" alt="WhatsApp Image 2026-11-29 at 7 37 46 PM" src="https://github.com/user-attachments/assets/32f6bc4f-8567-4f2a-b4a2-3a4155bbe69f" />
+<img width="720" height="864" alt="WhatsApp Image 2026-11-29 at 7 37 45 PM" src="https://github.com/user-attachments/assets/8ea6f0ae-fcfc-4dcf-91c6-50bf0bb375cd" />
 # vaani_saathi
 Voice-first app that reads OTPs aloud in Indian languages, so elderly and low-literacy users never have to hand their phone to a stranger. Prototype.
 
